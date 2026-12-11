@@ -1,0 +1,195 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    'config:recommended',
+  ],
+  // Only manage Go modules (security fixes) and Dockerfile.google (1P base images)
+  enabledManagers: [
+    'gomod',
+    'dockerfile',
+  ],
+  dockerfile: {
+    managerFilePatterns: [
+      '/^Dockerfile\\.google$/',
+    ],
+  },
+  // Track active GMP release branches only (excludes stale 2.53.4, histcompat, and old RC branches)
+  baseBranchPatterns: [
+    'release-2.45.3-gmp',
+    'release-2.53.5-gmp',
+    '/^release-3\\.(?:1[3-9]|[2-9]\\d)\\.\\d+-gmp$/',
+  ],
+  prHourlyLimit: 0,
+  prConcurrentLimit: 20,
+  rebaseWhen: 'behind-base-branch',
+  semanticCommits: 'enabled',
+  semanticCommitType: 'chore',
+  semanticCommitScope: 'deps',
+  // Scope Go module scanning to root go.mod (shipped in Dockerfile.google) and exclude vendored/UI/tool subtrees
+  ignorePaths: [
+    '**/vendor/**',
+    '**/node_modules/**',
+    'compliance/**',
+    'internal/tools/**',
+    'web/ui/**',
+    'documentation/**',
+  ],
+  postUpdateOptions: [
+    'gomodTidy',
+  ],
+  osvVulnerabilityAlerts: true,
+  platformAutomerge: true,
+  vulnerabilityAlerts: {
+    enabled: true,
+    groupName: null,
+    groupSlug: null,
+    vulnerabilityFixStrategy: 'lowest',
+    schedule: [
+      'at any time',
+    ],
+    minimumReleaseAge: null,
+    prHourlyLimit: 0,
+    prConcurrentLimit: 0,
+    packageRules: [
+      {
+        description: 'Automerge Go module vulnerability fixes individually using the lowest fixed version',
+        matchManagers: [
+          'gomod',
+        ],
+        enabled: true,
+        semanticCommitType: 'chore',
+        automerge: true,
+        automergeType: 'pr',
+        addLabels: [
+          'automerge',
+        ],
+      },
+      {
+        description: 'Group OpenTelemetry vulnerability fixes in lockstep to prevent schema URL and API skew',
+        matchManagers: [
+          'gomod',
+        ],
+        matchPackageNames: [
+          'go.opentelemetry.io/otel',
+          'go.opentelemetry.io/otel/**',
+        ],
+        force: {
+          groupName: 'otel-security',
+          groupSlug: 'otel-security',
+        },
+      },
+      {
+        description: 'Group Kubernetes vulnerability fixes in lockstep to prevent API version skew',
+        matchManagers: [
+          'gomod',
+        ],
+        matchPackageNames: [
+          'k8s.io/**',
+          'sigs.k8s.io/**',
+        ],
+        force: {
+          groupName: 'k8s-security',
+          groupSlug: 'k8s-security',
+        },
+      },
+    ],
+  },
+  packageRules: [
+    {
+      description: 'Disable routine Go module updates on release branches (vulnerability fixes remain enabled via vulnerabilityAlerts)',
+      matchManagers: [
+        'gomod',
+      ],
+      enabled: false,
+    },
+    {
+      description: 'Parse date-based tags for gke-distroless images as patch updates',
+      matchManagers: [
+        'dockerfile',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'gke.gcr.io/gke-distroless/**',
+      ],
+      versioning: 'regex:^gke_distroless_(?<patch>\\d+)\\.(?<build>\\d+)_p(?<revision>\\d+)$',
+    },
+    {
+      description: 'Parse GKE debian-base tags while pinning Debian release codename compatibility',
+      matchManagers: [
+        'dockerfile',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'gke.gcr.io/debian-base',
+      ],
+      versioning: 'regex:^(?<compatibility>[^-]+)-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-gke\\.(?<build>\\d+)$',
+    },
+    {
+      description: 'Run 1P Google base image lookups at any time without release age or PR limits',
+      matchManagers: [
+        'dockerfile',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'google-go.pkg.dev/**',
+        'gke.gcr.io/gke-distroless/**',
+        'gke.gcr.io/debian-base',
+        'gcr.io/distroless/**',
+        '*-docker.pkg.dev/serverless-runtimes/**',
+      ],
+      schedule: [
+        'at any time',
+      ],
+      minimumReleaseAge: null,
+      prHourlyLimit: 0,
+      prConcurrentLimit: 0,
+    },
+    {
+      description: 'Disable major and minor Docker image bumps on release branches',
+      matchManagers: [
+        'dockerfile',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchUpdateTypes: [
+        'major',
+        'minor',
+      ],
+      enabled: false,
+    },
+    {
+      description: 'Group and automerge 1P base image patch and digest updates immediately',
+      matchManagers: [
+        'dockerfile',
+      ],
+      matchDatasources: [
+        'docker',
+      ],
+      matchPackageNames: [
+        'google-go.pkg.dev/**',
+        'gke.gcr.io/gke-distroless/**',
+        'gke.gcr.io/debian-base',
+        'gcr.io/distroless/**',
+        '*-docker.pkg.dev/serverless-runtimes/**',
+      ],
+      matchUpdateTypes: [
+        'patch',
+        'digest',
+      ],
+      groupName: 'base-images',
+      groupSlug: 'base-images',
+      automerge: true,
+      automergeType: 'pr',
+      addLabels: [
+        'automerge',
+      ],
+    },
+  ],
+}
