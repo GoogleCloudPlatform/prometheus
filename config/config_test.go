@@ -2274,3 +2274,13 @@ func TestScrapeConfigDisableCompression(t *testing.T) {
 
 	require.False(t, got.ScrapeConfigs[0].EnableCompression)
 }
+
+func TestBadRemoteReadRequiredMatchers(t *testing.T) {
+	_, err := Load(`
+remote_read:
+  - url: http://localhost:1234/read
+    required_matchers:
+      invalid-label: value
+`, false, log.NewNopLogger())
+	require.ErrorContains(t, err, `"invalid-label" is not a valid label name`)
+}

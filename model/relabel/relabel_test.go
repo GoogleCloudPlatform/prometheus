@@ -913,3 +913,9 @@ func TestRegexp_ShouldMarshalAndUnmarshalZeroValue(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, unmarshalled.Regexp)
 }
+
+func TestRelabelUnmarshalInvalidSourceLabel(t *testing.T) {
+	var cfg Config
+	err := yaml.Unmarshal([]byte("source_labels: [\"invalid-label\"]\ntarget_label: foo\n"), &cfg)
+	require.ErrorContains(t, err, `"invalid-label" is not a valid label name`)
+}

@@ -11,6 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// Package flag provides kingpin flag helpers for internal/promlog.
+// Copied from github.com/prometheus/common/promlog/flag v0.55.0 (removed in v0.60+).
 package flag
 
 import (

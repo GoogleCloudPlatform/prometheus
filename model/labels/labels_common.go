@@ -96,10 +96,10 @@ func (ls *Labels) UnmarshalYAML(unmarshal func(interface{}) error) error {
 // IsValid checks if the metric name or label names are valid.
 func (ls Labels) IsValid() bool {
 	err := ls.Validate(func(l Label) error {
-		if l.Name == model.MetricNameLabel && !model.IsValidMetricName(model.LabelValue(l.Value)) {
+		if l.Name == model.MetricNameLabel && !model.LegacyValidation.IsValidMetricName(l.Value) {
 			return strconv.ErrSyntax
 		}
-		if !model.LabelName(l.Name).IsValid() || !model.LabelValue(l.Value).IsValid() {
+		if !model.LegacyValidation.IsValidLabelName(l.Name) || !model.LabelValue(l.Value).IsValid() {
 			return strconv.ErrSyntax
 		}
 		return nil
