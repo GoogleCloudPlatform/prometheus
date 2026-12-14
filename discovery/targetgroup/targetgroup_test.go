@@ -49,6 +49,10 @@ func TestTargetGroupStrictJSONUnmarshal(t *testing.T) {
 			json:          `{"labels": {},"target": []}`,
 			expectedReply: errors.New("json: unknown field \"target\""),
 		},
+		{
+			json:          `{"labels": {"invalid-label": "foo"},"targets": []}`,
+			expectedReply: errors.New(`"invalid-label" is not a valid label name`),
+		},
 	}
 
 	for _, test := range tests {
@@ -163,6 +167,11 @@ func TestTargetGroupYamlUnmarshal(t *testing.T) {
 			// incorrect syntax.
 			yaml:          "labels:\ntargets:\n  'localhost:9090'",
 			expectedReply: &yaml.TypeError{Errors: []string{"line 3: cannot unmarshal !!str `localho...` into []string"}},
+		},
+		{
+			// invalid legacy label name.
+			yaml:          "labels:\n  not:valid_label: bar\ntargets:\n  - localhost:9090",
+			expectedReply: errors.New(`"not:valid_label" is not a valid label name`),
 		},
 	}
 

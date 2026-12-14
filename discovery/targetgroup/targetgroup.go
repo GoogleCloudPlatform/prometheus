@@ -16,6 +16,7 @@ package targetgroup
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 
 	"github.com/prometheus/common/model"
 )
@@ -44,6 +45,11 @@ func (tg *Group) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	}{}
 	if err := unmarshal(&g); err != nil {
 		return err
+	}
+	for ln := range g.Labels {
+		if !model.LegacyValidation.IsValidLabelName(string(ln)) {
+			return fmt.Errorf("%q is not a valid label name", ln)
+		}
 	}
 	tg.Targets = make([]model.LabelSet, 0, len(g.Targets))
 	for _, t := range g.Targets {
@@ -81,6 +87,11 @@ func (tg *Group) UnmarshalJSON(b []byte) error {
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&g); err != nil {
 		return err
+	}
+	for ln := range g.Labels {
+		if !model.LegacyValidation.IsValidLabelName(string(ln)) {
+			return fmt.Errorf("%q is not a valid label name", ln)
+		}
 	}
 	tg.Targets = make([]model.LabelSet, 0, len(g.Targets))
 	for _, t := range g.Targets {

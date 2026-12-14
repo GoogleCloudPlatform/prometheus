@@ -102,6 +102,7 @@ var (
 )
 
 func init() {
+	model.NameValidationScheme = model.LegacyValidation
 	prometheus.MustRegister(versioncollector.NewCollector(strings.ReplaceAll(appName, "-", "_")))
 
 	var err error

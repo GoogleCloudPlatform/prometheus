@@ -13,13 +13,13 @@
 
 // Package promlog defines standardised ways to initialize Go kit loggers
 // across Prometheus components.
+// Copied from github.com/prometheus/common/promlog v0.55.0 (removed in v0.60+).
 // It should typically only ever be imported by main packages.
 package promlog
 
 import (
 	"fmt"
 	"os"
-	"sync"
 	"time"
 
 	"github.com/go-kit/log"
@@ -131,62 +131,4 @@ func NewWithLogger(l log.Logger, config *Config) log.Logger {
 		l = log.With(l, "ts", timestampFormat, "caller", log.DefaultCaller)
 	}
 	return l
-}
-
-// NewDynamic returns a new leveled logger. Each logged line will be annotated
-// with a timestamp. The output always goes to stderr. Some properties can be
-// changed, like the level.
-func NewDynamic(config *Config) *logger {
-	if config.Format != nil && config.Format.s == "json" {
-		return NewDynamicWithLogger(log.NewJSONLogger(log.NewSyncWriter(os.Stderr)), config)
-	}
-
-	return NewDynamicWithLogger(log.NewLogfmtLogger(log.NewSyncWriter(os.Stderr)), config)
-}
-
-// NewDynamicWithLogger returns a new leveled logger with a custom io.Writer.
-// Each logged line will be annotated with a timestamp.
-// Some properties can be changed, like the level.
-func NewDynamicWithLogger(l log.Logger, config *Config) *logger {
-	lo := &logger{
-		base:    l,
-		leveled: l,
-	}
-
-	if config.Level != nil {
-		lo.SetLevel(config.Level)
-	}
-
-	return lo
-}
-
-type logger struct {
-	base         log.Logger
-	leveled      log.Logger
-	currentLevel *AllowedLevel
-	mtx          sync.Mutex
-}
-
-// Log implements logger.Log.
-func (l *logger) Log(keyvals ...interface{}) error {
-	l.mtx.Lock()
-	defer l.mtx.Unlock()
-	return l.leveled.Log(keyvals...)
-}
-
-// SetLevel changes the log level.
-func (l *logger) SetLevel(lvl *AllowedLevel) {
-	l.mtx.Lock()
-	defer l.mtx.Unlock()
-	if lvl == nil {
-		l.leveled = log.With(l.base, "ts", timestampFormat, "caller", log.DefaultCaller)
-		l.currentLevel = nil
-		return
-	}
-
-	if l.currentLevel != nil && l.currentLevel.s != lvl.s {
-		_ = l.base.Log("msg", "Log level changed", "prev", l.currentLevel, "current", lvl)
-	}
-	l.currentLevel = lvl
-	l.leveled = level.NewFilter(log.With(l.base, "ts", timestampFormat, "caller", log.Caller(5)), lvl.o)
 }

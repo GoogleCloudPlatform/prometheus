@@ -424,7 +424,7 @@ func (p *ProtobufParser) Next() (Entry, error) {
 		// We are at the beginning of a metric family. Put only the name
 		// into metricBytes and validate only name, help, and type for now.
 		name := p.mf.GetName()
-		if !model.IsValidMetricName(model.LabelValue(name)) {
+		if !model.LegacyValidation.IsValidMetricName(name) {
 			return EntryInvalid, fmt.Errorf("invalid metric name: %s", name)
 		}
 		if help := p.mf.GetHelp(); !utf8.ValidString(help) {
@@ -514,7 +514,7 @@ func (p *ProtobufParser) updateMetricBytes() error {
 	for _, lp := range p.mf.GetMetric()[p.metricPos].GetLabel() {
 		b.WriteByte(model.SeparatorByte)
 		n := lp.GetName()
-		if !model.LabelName(n).IsValid() {
+		if !model.LegacyValidation.IsValidLabelName(n) {
 			return fmt.Errorf("invalid label name: %s", n)
 		}
 		b.WriteString(n)

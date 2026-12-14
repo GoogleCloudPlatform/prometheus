@@ -528,7 +528,7 @@ func (c *GlobalConfig) UnmarshalYAML(unmarshal func(interface{}) error) error {
 	}
 
 	if err := gc.ExternalLabels.Validate(func(l labels.Label) error {
-		if !model.LabelName(l.Name).IsValid() {
+		if !model.LegacyValidation.IsValidLabelName(l.Name) {
 			return fmt.Errorf("%q is not a valid label name", l.Name)
 		}
 		if !model.LabelValue(l.Value).IsValid() {
@@ -1271,6 +1271,14 @@ func (c *RemoteReadConfig) UnmarshalYAML(unmarshal func(interface{}) error) erro
 	}
 	if err := validateHeaders(c.Headers); err != nil {
 		return err
+	}
+	for ln, lv := range c.RequiredMatchers {
+		if !model.LegacyValidation.IsValidLabelName(string(ln)) {
+			return fmt.Errorf("%q is not a valid label name", ln)
+		}
+		if !lv.IsValid() {
+			return fmt.Errorf("%q is not a valid label value", lv)
+		}
 	}
 	// The UnmarshalYAML method of HTTPClientConfig is not being called because it's not a pointer.
 	// We cannot make it a pointer as the parser panics for inlined pointer structs.

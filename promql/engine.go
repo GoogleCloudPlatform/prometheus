@@ -1477,7 +1477,7 @@ func (ev *evaluator) eval(expr parser.Expr) (parser.Value, annotations.Annotatio
 
 		if e.Op == parser.COUNT_VALUES {
 			valueLabel := param.(*parser.StringLiteral)
-			if !model.LabelName(valueLabel.Val).IsValid() {
+			if !model.LegacyValidation.IsValidLabelName(valueLabel.Val) {
 				ev.errorf("invalid label name %q", valueLabel)
 			}
 			if !e.Without {

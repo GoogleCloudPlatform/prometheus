@@ -77,6 +77,10 @@ const (
 
 var lintOptions = []string{lintOptionAll, lintOptionDuplicateRules, lintOptionNone}
 
+func init() {
+	model.NameValidationScheme = model.LegacyValidation
+}
+
 func main() {
 	var (
 		httpRoundTripper   = api.DefaultRoundTripper
@@ -979,7 +983,7 @@ type metricStat struct {
 }
 
 func checkMetricsExtended(r io.Reader) ([]metricStat, int, error) {
-	p := expfmt.TextParser{}
+	p := expfmt.NewTextParser(model.LegacyValidation)
 	metricFamilies, err := p.TextToMetricFamilies(r)
 	if err != nil {
 		return nil, 0, fmt.Errorf("error while parsing text to metric families: %w", err)
